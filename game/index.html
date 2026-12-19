@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PATCHWORK ACE — 24 Farms, 96 Spray Gates, 12 Crop Contracts, 6 Weathers</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<!-- ======== HUD ======== -->
+<div id="hud" class="hidden">
+  <div id="compass"><div id="compass-tape"></div><div id="compass-needle">▼</div>
+    <div id="compass-read">000° N</div></div>
+
+  <div id="objective" class="panel">
+    <div id="objective-title">CONTRACT 1 · SUNHILL SUNFLOWERS</div>
+    <div id="objective-line">Gate 1/8 · 420 m</div>
+    <div id="objective-sub">Coverage 0% / 55% · ☀ Clear &amp; calm</div>
+  </div>
+
+  <div id="readouts" class="panel">
+    <div class="read"><span>ALT</span><b id="r-alt">0 ft</b></div>
+    <div class="read"><span>SPD</span><b id="r-spd">0 kt</b></div>
+    <div class="read"><span>HDG</span><b id="r-hdg">000°</b></div>
+    <div class="read"><span>TIME</span><b id="r-time">3:00</b></div>
+    <div class="read"><span>WIND</span><b id="r-wind">→ 3 kt</b></div>
+    <div class="read"><span>COINS</span><b id="r-coins">0</b></div>
+  </div>
+
+  <canvas id="instruments" width="330" height="118"></canvas>
+
+  <div id="gauges" class="panel">
+    <div class="gauge"><label>FUEL</label><div class="bar"><i id="bar-fuel"></i></div><b id="v-fuel">100</b></div>
+    <div class="gauge"><label>TANK</label><div class="bar tank"><i id="bar-tank"></i></div><b id="v-tank">100</b></div>
+    <div class="gauge"><label>COVER</label><div class="bar cover"><i id="bar-cover"></i></div><b id="v-cover">0%</b></div>
+    <div id="on-target" class="hidden">● ON TARGET</div>
+    <div class="gauge"><label>GATES</label><div class="pips" id="gate-pips"></div><b id="v-gates">0/8</b></div>
+  </div>
+
+  <div id="mapwrap" class="panel">
+    <canvas id="minimap" width="196" height="196"></canvas>
+    <div id="map-label">PATCHWORK VALLEY · 24 FARMS</div>
+  </div>
+
+  <div id="radio"><span id="radio-tag">RADIO</span><span id="radio-text">Patchwork Tower: strip is yours, Ace.</span></div>
+  <div id="banner" class="hidden"></div>
+  <div id="depth-band">24 FARMS · 96 SPRAY GATES · 12 CROP CONTRACTS · 6 WEATHERS · 18 LANDMARKS</div>
+  <div id="keys-hint">A/D bank · W/S pitch · SPACE spray · P pause · H help</div>
+</div>
+
+<!-- ======== CONTRACT BOARD ======== -->
+<div id="board" class="screen">
+  <header>
+    <div id="board-badge">PATCHWORK VALLEY FLYING CLUB · SEASON DAY <span id="season-day">3</span></div>
+    <h1>PATCHWORK <em>ACE</em></h1>
+    <p id="board-sub">Crop-dusting contracts over a bright patchwork valley — thread the spray
+      gates, paint each field to its coverage target, then land her back on the strip.</p>
+    <div id="board-depth">24 NAMED FARMS &nbsp;·&nbsp; 96 SPRAY GATES &nbsp;·&nbsp; 12 CROP CONTRACTS
+      &nbsp;·&nbsp; 6 WEATHERS &nbsp;·&nbsp; 18 LANDMARKS</div>
+  </header>
+
+  <div id="board-main">
+    <section id="contracts-col">
+      <h2>12 CROP CONTRACTS <span>8 gates each · finish one to unlock the next</span></h2>
+      <div id="contract-grid"></div>
+      <button id="free-flight">✈ FREE FLIGHT — endless valley, no timer</button>
+    </section>
+
+    <aside id="card-col">
+      <div id="contract-card"></div>
+      <div id="weather-strip"></div>
+      <button id="fly-btn">▶ &nbsp;FLY THIS CONTRACT</button>
+      <div id="board-keys">A/D bank · W/S pitch · Shift/Ctrl throttle · SPACE spray<br>
+        hold mouse to steer · wheel = throttle · P pause · R restart · M mute</div>
+    </aside>
+
+    <section id="farms-col">
+      <h2>24 FARMS OF THE VALLEY</h2>
+      <div id="farm-list"></div>
+    </section>
+  </div>
+</div>
+
+<!-- ======== PAUSE / HELP / RESULTS / CRASH ======== -->
+<div id="pause" class="screen overlay hidden">
+  <div class="card">
+    <h2>PAUSED</h2>
+    <p id="pause-line">Holding over the patchwork.</p>
+    <button data-act="resume">▶ Resume flight</button>
+    <button data-act="restart">↻ Restart contract</button>
+    <button data-act="board">▦ Contract board</button>
+  </div>
+</div>
+
+<div id="help" class="screen overlay hidden">
+  <div class="card wide">
+    <h2>HOW TO FLY THE ACE</h2>
+    <div class="help-grid">
+      <div><b>A / D or ← / →</b><span>bank &amp; turn</span></div>
+      <div><b>W / S or ↑ / ↓</b><span>pitch (W = climb)</span></div>
+      <div><b>Shift / Ctrl or + / −</b><span>throttle</span></div>
+      <div><b>SPACE (hold)</b><span>spray — drains the tank</span></div>
+      <div><b>Mouse hold + move</b><span>steer toward pointer</span></div>
+      <div><b>Mouse wheel</b><span>throttle</span></div>
+      <div><b>P</b><span>pause</span></div>
+      <div><b>R</b><span>restart contract</span></div>
+      <div><b>M</b><span>mute</span></div>
+      <div><b>H</b><span>this help</span></div>
+    </div>
+    <p>Thread the 8 numbered gates in order (follow the amber beacon), then make low spray
+       passes over the dashed field until coverage hits the target. Tank empty? Skim the pale
+       refill strip east of the runway. Finish by landing on the strip — slow, straight, and
+       flared: dive-bombing the threshold bends the prop, however neat the touchdown.
+       Watch fuel, the daylight clock, wind drift and the turbines.</p>
+    <button data-act="resume">▶ Back to flying</button>
+  </div>
+</div>
+
+<div id="results" class="screen overlay hidden">
+  <div class="card wide">
+    <div id="grade-badge">S</div>
+    <h2 id="results-title">CONTRACT COMPLETE</h2>
+    <div id="results-rows"></div>
+    <div id="results-note"></div>
+    <div class="btn-row">
+      <button data-act="next" id="next-btn">▶ Next contract</button>
+      <button data-act="restart">↻ Fly it again</button>
+      <button data-act="board">▦ Contract board</button>
+    </div>
+  </div>
+</div>
+
+<div id="crash" class="screen overlay hidden">
+  <div class="card">
+    <h2 id="crash-title">THAT'S A BENT PROP</h2>
+    <p id="crash-line">You clipped the valley. The club mechanic is unimpressed.</p>
+    <button data-act="respawn">✈ Back in the air</button>
+    <button data-act="board">▦ Contract board</button>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
